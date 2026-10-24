@@ -1,7 +1,9 @@
 package aedifi.chatprofiler.platform;
 
 import aedifi.chatprofiler.config.APConfig;
+import net.kyori.adventure.text.Component;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public abstract class Platform {
@@ -16,5 +18,7 @@ public abstract class Platform {
         return config;
     }
 
-    public abstract String getPlayerName(UUID playerUUID);
+    public abstract Optional<String> getPlayerName(UUID playerUUID);
+
+    public abstract void sendSystemMessage(UUID playerUUID, Component message);
 }
