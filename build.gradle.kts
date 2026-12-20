@@ -25,6 +25,7 @@ val processTemplates = tasks.register<Copy>("processTemplates") {
     from(templatesDir)
     into(generatedTemplatesDir)
     val v = project.version.toString()
+    inputs.property("version", v)
     filter { line: String -> line.replace("\${version}", v) }
 }
 
