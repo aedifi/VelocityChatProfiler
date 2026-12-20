@@ -4,13 +4,15 @@ import aedifi.chatprofiler.platform.Platform;
 import com.github.retrooper.packetevents.event.PacketListener;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
+import com.github.retrooper.packetevents.netty.buffer.ByteBufHelper;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerJoinGame;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerServerData;
 import com.github.retrooper.packetevents.wrapper.status.server.WrapperStatusServerResponse;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public final class PopupPacketListener implements PacketListener {
 
@@ -29,17 +31,24 @@ public final class PopupPacketListener implements PacketListener {
                 && clientVersion.isNewerThan(ClientVersion.V_1_18_2)
                 && platform.getConfig().isBlockChatReports()) {
             WrapperStatusServerResponse wrapper = new WrapperStatusServerResponse(event);
-            JsonObject response = wrapper.getComponent();
-            response.addProperty("preventsChatReports", true);
-            wrapper.setComponent(response);
+            JsonElement response = JsonParser.parseString(wrapper.getComponentJson());
+            if (response.isJsonObject()) {
+                JsonObject object = response.getAsJsonObject();
+                object.addProperty("preventsChatReports", true);
+                wrapper.setComponentJson(object.toString());
+            }
             return;
         }
 
         if (packetType == PacketType.Play.Server.SERVER_DATA
                 && clientVersion.isOlderThan(ClientVersion.V_1_20_5)
                 && !platform.getConfig().isShowPopup()) {
-            WrapperPlayServerServerData wrapper = new WrapperPlayServerServerData(event);
-            wrapper.setEnforceSecureChat(true);
+            Object buffer = event.getByteBuf();
+            int end = ByteBufHelper.writerIndex(buffer);
+            if (end > ByteBufHelper.readerIndex(buffer)) {
+                ByteBufHelper.writerIndex(buffer, end - 1);
+                ByteBufHelper.writeBoolean(buffer, true);
+            }
             return;
         }
 
